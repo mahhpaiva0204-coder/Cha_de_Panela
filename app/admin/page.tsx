@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import * as XLSX from "xlsx";
 import { AdminGift, CATEGORY_ORDER } from "@/lib/types";
 
 type Status = "checking" | "loggedOut" | "loggedIn";
@@ -52,6 +53,35 @@ export default function AdminPage() {
     setStatus("loggedOut");
   }
 
+  function handleExportExcel() {
+    const rows = gifts.map((g) => ({
+      Categoria: g.category,
+      Nome: g.name,
+      Link: g.link,
+      Selecionado: g.selected ? "Sim" : "Não",
+      "Selecionado por": g.selected_by || "",
+      "Data da seleção": g.selected_at
+        ? new Date(g.selected_at).toLocaleString("pt-BR")
+        : "",
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet["!cols"] = [
+      { wch: 26 }, // Categoria
+      { wch: 32 }, // Nome
+      { wch: 40 }, // Link
+      { wch: 12 }, // Selecionado
+      { wch: 20 }, // Selecionado por
+      { wch: 20 }, // Data da seleção
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Presentes");
+
+    const today = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(workbook, `cha-de-panela-presentes-${today}.xlsx`);
+  }
+
   if (status === "checking") {
     return <p className="text-center py-16 text-clay">Verificando acesso…</p>;
   }
@@ -62,9 +92,15 @@ export default function AdminPage() {
 
   return (
     <main className="min-h-screen max-w-6xl mx-auto px-6 py-12">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
         <h1 className="font-display text-3xl text-ink">Painel administrativo</h1>
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
+          <button
+            onClick={handleExportExcel}
+            className="border border-gold-200 rounded-full px-5 py-2 text-sm text-ink hover:bg-porcelain"
+          >
+            Exportar Excel
+          </button>
           <button
             onClick={() => setAdding(true)}
             className="bg-gold-500 hover:bg-gold-600 text-white rounded-full px-5 py-2 text-sm font-medium"
