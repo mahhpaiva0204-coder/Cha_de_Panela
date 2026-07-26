@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #FBF9F4;
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(217, 185, 97, 0.10), transparent 45%),
+    radial-gradient(circle at 90% 15%, rgba(217, 185, 97, 0.08), transparent 40%);
+}
+
+.divider-gold {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #D9B961 50%, transparent);
+}
+
+.card-surface {
+  background: #FFFFFE;
+  border: 1px solid rgba(201, 162, 39, 0.18);
+}
+
+::selection {
+  background: #E8D48F;
+  color: #2A2622;
+}
+
+:focus-visible {
+  outline: 2px solid #B08D3E;
+  outline-offset: 2px;
+}
