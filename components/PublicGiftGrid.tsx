@@ -8,20 +8,47 @@ export default function PublicGiftGrid() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [modalGift, setModalGift] = useState<PublicGift | null>(null);
 
-  async function loadGifts() {
+  // Busca a lista mais recente e devolve o array, além de atualizar o estado.
+  // Assim, quem chama pode conferir na hora se um item específico ainda está livre.
+  async function loadGifts(): Promise<PublicGift[] | null> {
     try {
       const res = await fetch("/api/gifts", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao carregar");
       setGifts(data.gifts);
+      return data.gifts as PublicGift[];
     } catch (err: any) {
       setErrorMsg(err.message || "Não foi possível carregar a lista.");
+      return null;
     }
   }
 
   useEffect(() => {
     loadGifts();
+
+    // Mantém a lista atualizada mesmo se outra pessoa selecionar um item
+    // enquanto esta página está aberta: atualiza a cada 15s e sempre que
+    // a aba voltar a ficar visível.
+    const interval = setInterval(loadGifts, 15000);
+    function onVisible() {
+      if (document.visibilityState === "visible") loadGifts();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
+
+  // Ao clicar em "Escolher este presente", confere a versão mais recente
+  // antes de abrir a caixa de confirmação — se alguém já pegou o item
+  // nesse meio-tempo, o card já aparece cinza e a caixa nem abre.
+  async function handleSelectClick(gift: PublicGift) {
+    const fresh = await loadGifts();
+    const current = fresh?.find((g) => g.id === gift.id) ?? gift;
+    if (current.selected) return;
+    setModalGift(current);
+  }
 
   const grouped = useMemo(() => {
     const map = new Map<string, PublicGift[]>();
@@ -74,7 +101,7 @@ export default function PublicGiftGrid() {
                 <GiftCard
                   key={gift.id}
                   gift={gift}
-                  onSelect={() => setModalGift(gift)}
+                  onSelect={() => handleSelectClick(gift)}
                 />
               ))}
             </div>
@@ -90,6 +117,7 @@ export default function PublicGiftGrid() {
             setModalGift(null);
             loadGifts();
           }}
+          onConflict={() => loadGifts()}
         />
       )}
     </>
@@ -145,10 +173,12 @@ function SelectModal({
   gift,
   onClose,
   onConfirmed,
+  onConflict,
 }: {
   gift: PublicGift;
   onClose: () => void;
   onConfirmed: () => void;
+  onConflict: () => void;
 }) {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
@@ -172,9 +202,17 @@ function SelectModal({
       onConfirmed();
     } catch (err: any) {
       setError(err.message || "Não foi possível confirmar.");
+      // Se alguém pegou o item enquanto esta pessoa preenchia o nome,
+      // atualiza a lista por baixo dos panos: assim que fechar a caixa,
+      // o card já aparece cinza, sem precisar recarregar a página.
+      if (isAlreadyTakenError(err)) onConflict();
     } finally {
       setLoading(false);
     }
+  }
+
+  function isAlreadyTakenError(err: any) {
+    return String(err.message || "").includes("já foi selecionado");
   }
 
   return (
