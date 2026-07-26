@@ -3,6 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const fetchCache = "force-no-store";
 
 export async function GET() {
   if (!isAdminAuthenticated()) {
@@ -19,7 +21,10 @@ export async function GET() {
       .order("name", { ascending: true });
 
     if (error) throw error;
-    return NextResponse.json({ gifts: data ?? [] });
+    return NextResponse.json(
+      { gifts: data ?? [] },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || "Erro ao buscar presentes" },
