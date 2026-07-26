@@ -3,6 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { PublicGift } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const fetchCache = "force-no-store";
 
 export async function GET() {
   try {
@@ -15,7 +17,10 @@ export async function GET() {
     if (error) throw error;
 
     const gifts: PublicGift[] = data ?? [];
-    return NextResponse.json({ gifts });
+    return NextResponse.json(
+      { gifts },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || "Erro ao buscar presentes" },
