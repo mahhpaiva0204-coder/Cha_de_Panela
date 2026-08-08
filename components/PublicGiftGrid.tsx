@@ -132,12 +132,12 @@ function GiftCard({
   onSelect: () => void;
 }) {
   return (
-    <div
-      className={`card-surface rounded-2xl p-5 flex flex-col shadow-soft transition-all ${
-        gift.selected ? "opacity-50 grayscale pointer-events-none" : ""
-      }`}
-    >
-      <div className="flex items-start gap-3 mb-4">
+    <div className="card-surface rounded-2xl p-5 flex flex-col shadow-soft transition-all">
+      <div
+        className={`flex items-start gap-3 mb-4 ${
+          gift.selected ? "opacity-50 grayscale" : ""
+        }`}
+      >
         <div className="w-11 h-11 rounded-full bg-porcelain flex items-center justify-center text-lg shrink-0">
           🎁
         </div>
